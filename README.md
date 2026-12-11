@@ -57,7 +57,7 @@ then either run the script:
 python3 compute_weights.py --config config.yaml --plot
 ```
 
-or open `example_notebook.ipynb`, set `PATH_INCLUSIVE` and `PATH_RESONANT` in the configuration cell, and run all cells in order. The moment comparison table and plots will match the paper exactly.
+or open `example_notebook.ipynb`, set `PATH_INCLUSIVE` and `PATH_RESONANT` in the configuration cell, and run all cells in order. The moments differ slightly from the published ones because of the normalisation fix described under [Changes](#changes).
 
 ## Input format
 
@@ -129,6 +129,10 @@ G, src_coords, src_shape = solve_ot(Pinc, Pres, bin_width=0.08, verbose=True)
 reweight_map = extract_reweights(G, src_coords, src_shape, Pinc)
 df_incl["ot_hybrid_weight"] = apply_ot_weights(df_incl, reweight_map, bin_width=0.08)
 ```
+
+## Changes
+
+- **December 2026:** the resonances are normalised to their share of the full inclusive rate, Σ B(exclusive) / B(B → Xᵤℓν). Before, the code used Σ B(exclusive) / (Σ B(exclusive) + B(B → Xᵤℓν)), which is only correct if `inclusive_branching_fraction` is the non-resonant remainder. All filled (P+, P-) bins now enter the transport (before, bins with less than 1 in units of the event weights were left out, which mattered for small samples). The weight tables are regenerated, and moments differ slightly from the paper. The version used for the paper is tagged [`paper-v1`](../../tree/paper-v1). Input checks, warnings and plots contributed by Tia Crane.
 
 ## Citation
 
