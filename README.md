@@ -102,7 +102,7 @@ Key parameters in `config.yaml`:
 | `optimal_transport.window` | Spatial window limiting transport connections. `null` = no restriction. |
 | `optimal_transport.lambda_reg` | Entropy regularization (0 = exact EMD, recommended). |
 | `branching_fractions` | PDG code → absolute branching fraction for each exclusive mode. |
-| `inclusive_branching_fraction` | B(B → Xᵤℓν) for the full phase space. |
+| `inclusive_branching_fraction` | B(B → Xᵤℓν) for the full phase space, resonances included, per mode (`charged`, `neutral`). The resonances take the share Σ B(exclusive) / B(B → Xᵤℓν) of the inclusive sample. |
 | `conventional_hybrid.binning` | Bin edges for the bin-by-bin method (for comparison). |
 
 ## Using the library directly

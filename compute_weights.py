@@ -34,6 +34,7 @@ from hybrid import (
     extract_reweights,
     apply_ot_weights,
     compute_normalization,
+    inclusive_bf_for_mode,
     compute_conventional_weights,
     apply_bin_weights,
     compute_all_moments,
@@ -288,8 +289,7 @@ def main():
     out_cfg     = cfg["output"]
 
     bfs         = {int(k): v for k, v in cfg["branching_fractions"][mode].items()}
-    incl_bf_cfg = cfg["inclusive_branching_fraction"]
-    incl_bf = incl_bf_cfg[mode]
+    incl_bf     = inclusive_bf_for_mode(cfg["inclusive_branching_fraction"], mode)
     print(f"Branching fractions ({mode}): exclusive {bfs}, inclusive {incl_bf}")
 
     pplus_col  = cfg_get(in_cfg, "pplus_col",  "genPplus",  "input.")

@@ -8,9 +8,10 @@ def compute_normalization(df_incl, df_excl, branching_fractions, inclusive_bf,
     Compute per-event normalization weights so that the resonant and inclusive
     samples can be combined into a single hybrid model.
 
-    The normalization follows the standard hybrid construction:
+    The inclusive sample stands for the full B -> Xu l nu rate (the optimal transport keeps its
+    total), and the resonances take the share sum_BF_excl / BF_Xu of it:
 
-        excl_norm = (N_incl / N_excl) * (1 - BF_Xu / (sum_BF_excl + BF_Xu))
+        excl_norm = (N_incl / N_excl) * sum_BF_excl / BF_Xu
 
     This factor is applied uniformly to all exclusive events (independent of
     PDG code, since the exclusive sample is pre-mixed by EvtGen). Inclusive
@@ -29,7 +30,8 @@ def compute_normalization(df_incl, df_excl, branching_fractions, inclusive_bf,
         PDG code (int) -> branching fraction (float, absolute). Only used to
         compute the total exclusive branching fraction for the normalization.
     inclusive_bf : float
-        Inclusive B(B -> Xu l nu) branching fraction.
+        Inclusive B(B -> Xu l nu) branching fraction for the full phase space (resonances
+        included), in the same unit as branching_fractions.
     pdg_col : str
         Column name for the hadronic system PDG code.
     input_weight_col : str
@@ -38,11 +40,13 @@ def compute_normalization(df_incl, df_excl, branching_fractions, inclusive_bf,
         treated as 1 for all events.
     """
     sum_excl_bf = sum(branching_fractions.values())
-    denom = sum_excl_bf + inclusive_bf
+    if sum_excl_bf >= inclusive_bf:
+        raise ValueError(f"The exclusive branching fractions ({sum_excl_bf}) add up to more than the inclusive "
+                         f"one ({inclusive_bf}). Is inclusive_bf the full B -> Xu l nu rate, in the same unit?")
 
     n_incl = len(df_incl)
     n_excl = len(df_excl)
-    excl_norm = (n_incl / n_excl) * (1.0 - inclusive_bf / denom)
+    excl_norm = (n_incl / n_excl) * sum_excl_bf / inclusive_bf
 
     for df, bf_factor in ((df_incl, 1.0), (df_excl, excl_norm)):
         if input_weight_col in df.columns:
@@ -51,6 +55,15 @@ def compute_normalization(df_incl, df_excl, branching_fractions, inclusive_bf,
             print('WARNING : input weights set to 1.0')
             input_w = 1.0
         df["norm_weight"] = bf_factor * input_w
+
+
+def inclusive_bf_for_mode(value, mode):
+    """The inclusive branching fraction of the config for this mode: value[mode], or value itself if it is a
+    single number (used for both modes, with a warning)."""
+    if isinstance(value, dict):
+        return value[mode]
+    print(f"WARNING: inclusive_branching_fraction is a single number ({value}); it is used for both modes")
+    return value
 
 
 def apply_ot_weights(df, reweight_map, bin_width=None,
