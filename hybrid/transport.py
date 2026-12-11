@@ -30,13 +30,8 @@ def build_phase_space_grid(df_incl, df_excl, bin_width, pminus_range, pplus_rang
     return Pinc, Pres
 
 
-def _warn_dropped_bins(Psource, Ptarget, min_content):
-    """Warn about (P+, P-) bins left out of the transport problem (0 < content < min_content)."""
-    for name, P in (("inclusive", Psource), ("resonant", Ptarget)):
-        thin = (P > 0) & (P < min_content)
-        if thin.any():
-            print(f"WARNING: {int(thin.sum())} {name} bins below min_content = {min_content} "
-                  f"({P[thin].sum() / P.sum():.2%} of the {name} mass) are left out of the OT")
+def _note_holes(Psource):
+    """Note empty inclusive bins between filled ones: they get weight 0 (matters only when applied to other samples)."""
     filled = Psource > 0
     between = np.zeros_like(filled)
     between[1:-1, :] |= filled[:-2, :] & filled[2:, :]
@@ -81,18 +76,17 @@ def solve_ot(Psource, Ptarget, bin_width, window=None, lambda_reg=0, verbose=Fal
     if Psource.shape != Ptarget.shape:
         raise ValueError("Psource and Ptarget must have the same shape")
 
-    min_content = 1
-    _warn_dropped_bins(Psource, Ptarget, min_content)
+    _note_holes(Psource)
 
     src_coords, src_weights = [], []
     tgt_coords, tgt_weights = [], []
 
     for ir in range(Psource.shape[0]):
         for ic in range(Psource.shape[1]):
-            if Psource[ir, ic] >= min_content:
+            if Psource[ir, ic] > 0:
                 src_coords.append((ir, ic))
                 src_weights.append(Psource[ir, ic])
-            if Ptarget[ir, ic] >= min_content:
+            if Ptarget[ir, ic] > 0:
                 tgt_coords.append((ir, ic))
                 tgt_weights.append(Ptarget[ir, ic])
 
@@ -182,12 +176,13 @@ def extract_reweights(G, src_coords, Psource_shape, Psource):
 
     For each source bin, the fraction of mass routed to the sink gives the
     weight assigned to that bin's inclusive events. Bins fully covered by
-    resonances receive weight 0; bins with no resonance coverage get weight 1.
+    resonances receive weight 0; bins with no resonance coverage get weight 1;
+    empty bins get weight 0.
 
     Returns a 2D array of the same shape as Psource.
     """
     remaining = _extract_sink_mass(G, src_coords, Psource_shape)
-    return remaining / np.maximum(Psource, 1)
+    return np.divide(remaining, Psource, out=np.zeros(Psource_shape), where=Psource > 0)
 
 
 def plot_sink_distribution(G, src_coords, Psource_shape, ax=None):
