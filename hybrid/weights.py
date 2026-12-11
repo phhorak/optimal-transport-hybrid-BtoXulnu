@@ -48,11 +48,11 @@ def compute_normalization(df_incl, df_excl, branching_fractions, inclusive_bf,
     n_excl = len(df_excl)
     excl_norm = (n_incl / n_excl) * sum_excl_bf / inclusive_bf
 
-    for df, bf_factor in ((df_incl, 1.0), (df_excl, excl_norm)):
+    for name, df, bf_factor in (("inclusive", df_incl, 1.0), ("resonant", df_excl, excl_norm)):
         if input_weight_col in df.columns:
             input_w = df[input_weight_col].values
         else:
-            print('WARNING : input weights set to 1.0')
+            print(f"WARNING: no '{input_weight_col}' column in the {name} sample, input weights set to 1")
             input_w = 1.0
         df["norm_weight"] = bf_factor * input_w
 
@@ -88,7 +88,7 @@ def apply_ot_weights(df, reweight_map, bin_width=None,
     -------
     ndarray, shape (n_events,)
         Per-event OT hybrid weights. Events outside the grid get the weight of the nearest
-        edge bin, events with NaN P+/P- the weight of bin (0, 0) (warnings are printed).
+        edge bin, events with NaN P+/P- get NaN (warnings are printed).
     """
     from_csv = isinstance(reweight_map, str)
     if from_csv:
@@ -103,7 +103,7 @@ def apply_ot_weights(df, reweight_map, bin_width=None,
     nan = ~np.isfinite(pplus) | ~np.isfinite(pminus)
     out = ((pplus < pp_edges[0]) | (pplus >= pp_edges[-1]) | (pminus < pm_edges[0]) | (pminus >= pm_edges[-1])) & ~nan
     if nan.any():
-        print(f"WARNING: {int(nan.sum())} events have NaN {pplus_col}/{pminus_col}; they get the weight of bin (0, 0)")
+        print(f"WARNING: {int(nan.sum())} events have NaN {pplus_col}/{pminus_col}; they get weight NaN")
     if out.any():
         print(f"WARNING: {int(out.sum())} events are outside the weight grid (P+ in [{pp_edges[0]:g}, {pp_edges[-1]:g}), "
               f"P- in [{pm_edges[0]:g}, {pm_edges[-1]:g}) GeV); they get the weight of the nearest edge bin")
@@ -118,7 +118,7 @@ def apply_ot_weights(df, reweight_map, bin_width=None,
     ix = np.clip(ix, 0, reweight_map.shape[0] - 1)
     iy = np.clip(iy, 0, reweight_map.shape[1] - 1)
     ix[nan], iy[nan] = 0, 0
-    return reweight_map[ix, iy]
+    return np.where(nan, np.nan, reweight_map[ix, iy])
 
 
 def read_weight_table(csv_path, weight_col="ot_hybrid_weight"):

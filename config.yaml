@@ -5,7 +5,7 @@
 # "charged" for B+ → Xᵤ⁰ ℓ⁺ νₗ, "neutral" for B⁰ → Xᵤ⁻ ℓ⁺ νₗ
 # One B charge per run. When switching mode, also switch the input files (both!) and the
 # output name below; the branching fractions are picked automatically from 'mode'.
-mode: neutral
+mode: charged
 
 # Label used in plots for the inclusive model
 inclusive_model: DFN
@@ -13,8 +13,8 @@ inclusive_model: DFN
 input:
   # Pure generator-level B → Xᵤ ℓ⁺ νₗ decays of the B charge set in 'mode' (no reconstruction, no selection).
   # The weights are derived once from these and then applied to the reconstructed analysis samples.
-  inclusive: /data/dust/user/tiacrane/b2rhonunu_ita/code/b2hnn_helpers/hybrid_weights/B0ToXuenu_central.pq   # also accepts .parquet
-  resonant:  /data/dust/user/tiacrane/b2rhonunu_ita/code/b2hnn_helpers/hybrid_weights/B0ToExclenu.pq
+  inclusive: /path/to/inclusive.root   # also accepts .parquet
+  resonant:  /path/to/resonant.root
 
   # Column names — adjust if your files use different names
   pplus_col:        genPplus
@@ -69,5 +69,5 @@ conventional_hybrid:
     genMx:       [0, 1.4, 1.6, 1.8, 2, 2.5, 3, 3.5]
 
 output:
-  weights_file: hybrid_weights_B0DFN.csv
-  plots_dir: plots_B0/
+  weights_file: hybrid_weights_BplusDFN.csv
+  plots_dir: plots/
